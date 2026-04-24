@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Yield Prediction | Data Science Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-light: #34d399;
+            --primary-bg: rgba(16, 185, 129, 0.1);
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-dark: #f8fafc;
+            --text-light: #94a3b8;
+            --border-color: #334155;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+            --gradient: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* --- 1. HEADER SECTION --- */
+        header {
+            background: var(--gradient);
+            padding: 5rem 2rem;
+            text-align: center;
+            color: white;
+            position: relative;
+            clip-path: ellipse(150% 100% at 50% 0%);
+        }
+
+        header h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            letter-spacing: -1px;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        section {
+            padding: 5rem 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 3.5rem;
+        }
+
+        .section-title h2 {
+            font-size: 2.2rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .section-title p {
+            color: var(--text-light);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- 2. DATA ANALYSIS SECTION --- */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .insight-card {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .insight-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--primary-bg);
+            color: var(--primary);
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .insight-info h4 {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .insight-info div {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        /* --- 3. VISUALIZATION SECTION --- */
+        .viz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2.5rem;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 400px;
+            /* Chart.js requires an explicit height to stop infinite resizing */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-box canvas {
+            max-height: 100%;
+        }
+
+        .chart-container-inner {
+            position: relative;
+            flex-grow: 1;
+            height: 100%;
+            width: 100%;
+        }
+
+        .chart-full {
+            grid-column: 1 / -1;
+        }
+
+        /* --- 4. STATISTICAL ANALYSIS SECTION --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .stats-card {
+            text-align: center;
+        }
+
+        .stats-card .p-val {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 1rem 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .significant {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .not-significant {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* --- 5. MODEL PERFORMANCE --- */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .metric-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .metric-val {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* --- 6. PREDICTION SECTION --- */
+        .prediction-section {
+            background: var(--primary-bg);
+            border-radius: 4rem;
+            margin-bottom: 5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            padding-left: 0.5rem;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            border-radius: 1rem;
+            border: 2px solid var(--border-color);
+            background: var(--bg-color);
+            color: var(--text-dark);
+            font-weight: 500;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(39, 174, 96, 0.1);
+        }
+
+        .choices__inner {
+            border-radius: 1rem !important;
+            border: 2px solid var(--border-color) !important;
+            background: var(--bg-color) !important;
+            padding: 0.5rem 1.2rem !important;
+            min-height: 52px;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+        }
+        
+        .choices__list--dropdown {
+            background: var(--card-bg) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-dark) !important;
+        }
+        
+        .choices__list--dropdown .choices__item--selectable.is-highlighted {
+            background-color: var(--primary-bg) !important;
+        }
+        
+        .choices__input {
+            background-color: transparent !important;
+            color: var(--text-dark) !important;
+        }
+
+        .choices.is-focused .choices__inner {
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 4px rgba(39, 174, 96, 0.1) !important;
+        }
+
+        .choices__list--multiple .choices__item {
+            background-color: var(--primary) !important;
+            border: none !important;
+            border-radius: 0.5rem !important;
+        }
+
+        .predict-btn {
+            grid-column: 1 / -1;
+            background: var(--gradient);
+            color: white;
+            padding: 1.2rem;
+            border-radius: 1rem;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(39, 174, 96, 0.3);
+            transition: all 0.3s;
+        }
+
+        .predict-btn:hover {
+            transform: scale(1.02);
+            opacity: 0.95;
+        }
+
+        #result-card {
+            margin-top: 3rem;
+            background: var(--gradient);
+            color: white;
+            text-align: center;
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- 8. EXPLANATION SECTION --- */
+        .viva-box {
+            background: var(--card-bg);
+            border-left: 8px solid var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2.22rem;
+            }
+
+            .viz-grid {
+                grid-template-columns: 1fr;
+            }
+
+            section {
+                padding: 3rem 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 1. HEADER SECTION -->
+    <header>
+        <div class="container" style="animation: slideUp 0.8s ease;">
+            <i class="fa-solid fa-leaf" style="font-size: 3rem; margin-bottom: 1.5rem;"></i>
+            <h1>Crop Yield Prediction System</h1>
+            <p>Data Science & Machine Learning Analysis Dashboard</p>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- 2. DATA ANALYSIS SECTION -->
+        <section id="analysis">
+            <div class="section-title">
+                <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Dataset Overview</h2>
+                <p>Initial exploration and summary of the agriculture performance dataset.</p>
+            </div>
+            <div class="summary-grid">
+                <div class="card insight-card">
+                    <div class="insight-icon"><i class="fa-solid fa-table"></i></div>
+                    <div class="insight-info">
+                        <h4>Total Records</h4>
+                        <div>{{ summary.rows }}</div>
+                    </div>
+                </div>
+                <div class="card insight-card">
+                    <div class="insight-icon"><i class="fa-solid fa-list-check"></i></div>
+                    <div class="insight-info">
+                        <h4>Features</h4>
+                        <div>{{ summary.cols }}</div>
+                    </div>
+                </div>
+                <div class="card insight-card">
+                    <div class="insight-icon"><i class="fa-solid fa-seedling"></i></div>
+                    <div class="insight-info">
+                        <h4>Target Variable</h4>
+                        <div>Yield (tons/ha)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. VISUALIZATION SECTION -->
+        <section id="visualizations">
+            <div class="section-title">
+                <h2><i class="fa-solid fa-chart-line"></i> Graphical Analysis</h2>
+                <p>Visualizing relationships between environmental factors and crop productivity.</p>
+            </div>
+
+            <div class="viz-grid">
+                <!-- Heatmap (conceptual mapping in Chart.js) -->
+                <div class="card chart-full" style="height: auto;">
+                    <h2 style="margin-bottom: 1rem;">🔗 Feature Correlation Matrix</h2>
+                    <div id="heatmap-container" style="overflow-x: auto; padding-top: 1rem;">
+                        <!-- JS injects table -->
+                    </div>
+                </div>
+
+                <div class="card chart-box">
+                    <h2>🌧️ Rainfall vs Yield</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="rainfallChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card chart-box">
+                    <h2>🌡️ Temperature vs Yield</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="tempChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card chart-box">
+                    <h2>📉 Yield Distribution</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="distChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card chart-box">
+                    <h2>📅 Season vs Yield Analysis</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="seasonChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card chart-box">
+                    <h2>🌾 Top Crops by Yield</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="topCropsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card chart-box">
+                    <h2>🌍 Top States by Production</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="topStatesChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card chart-box chart-full">
+                    <h2>📈 Yearly Production Trend</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card chart-box chart-full">
+                    <h2>⚡ Feature Importance (ML Insight)</h2>
+                    <div class="chart-container-inner">
+                        <canvas id="importanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. STATISTICAL ANALYSIS SECTION -->
+        <section id="statistics">
+            <div class="section-title">
+                <h2><i class="fa-solid fa-calculator"></i> Hypothesis Testing</h2>
+                <p>Validating data assumptions using standard statistical methods.</p>
+            </div>
+            <div class="stats-grid">
+                {% if stats and stats.chi_square %}
+                <div class="card stats-card">
+                    <h3>Independent T-Test</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-light)">(Season Comparison)</p>
+                    <div class="p-val">{{ stats.t_test.p }}</div>
+                    <span class="status-badge {{ stats.t_test.sig|lower|replace(' ', '-') }}">{{ stats.t_test.sig
+                        }}</span>
+                </div>
+                <div class="card stats-card">
+                    <h3>One-Sample Z-Test</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-light)">(Mean Stability)</p>
+                    <div class="p-val">{{ stats.z_test.p }}</div>
+                    <span class="status-badge {{ stats.z_test.sig|lower|replace(' ', '-') }}">{{ stats.z_test.sig
+                        }}</span>
+                </div>
+                <div class="card stats-card">
+                    <h3>Chi-Square Test</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-light)">(Category Dependency)</p>
+                    <div class="p-val">{{ stats.chi_square.p }}</div>
+                    <span class="status-badge {{ stats.chi_square.sig|lower|replace(' ', '-') }}">{{
+                        stats.chi_square.sig }}</span>
+                </div>
+                {% else %}
+                <div class="card" style="grid-column: 1/-1; text-align: center; color: var(--text-light);">
+                    <p>Statistical analysis is currently loading or unavailable for this dataset.</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- 5. MODEL PERFORMANCE SECTION -->
+        <section id="performance">
+            <div class="section-title">
+                <h2><i class="fa-solid fa-gauge-high"></i> Model Evaluation</h2>
+                <p>Performance metrics of the Random Forest Regressor.</p>
+            </div>
+            <div class="metrics-grid">
+                <div class="card metric-card">
+                    <h4>MAE</h4>
+                    <div class="metric-val">{{ metrics.mae }}</div>
+                </div>
+                <div class="card metric-card">
+                    <h4>MSE</h4>
+                    <div class="metric-val">{{ metrics.mse }}</div>
+                </div>
+                <div class="card metric-card">
+                    <h4>RMSE</h4>
+                    <div class="metric-val">{{ metrics.rmse }}</div>
+                </div>
+                <div class="card metric-card" style="background: var(--primary-bg);">
+                    <h4>R² Score</h4>
+                    <div class="metric-val">{{ (metrics.r2 * 100)|round(1) }}%</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. PREDICTION SECTION -->
+        <section id="predict" class="prediction-section">
+            <div class="container" style="padding: 4rem 2rem;">
+                <div class="section-title" style="margin-bottom: 2rem;">
+                    <h2>🎯 Predict Crop Yield</h2>
+                    <p>Enter parameters to estimate the expected yield per hectare.</p>
+                </div>
+
+                <form id="predictForm" class="card">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>State</label>
+                            <select id="State" multiple required>
+                                <option value="">Select State(s)...</option>
+                                {% for s in options.State %} <option value="{{s}}">{{s}}</option> {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Crop Name</label>
+                            <select id="Crop_Name" multiple required>
+                                <option value="">Select Crop(s)...</option>
+                                {% for c in options.Crop_Name %} <option value="{{c}}">{{c}}</option> {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Year</label>
+                            <input type="number" id="Year" value="2024" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Area (Hectares)</label>
+                            <input type="number" id="Area" value="1000" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Rainfall (mm)</label>
+                            <input type="number" id="Rainfall_mm" value="800" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Temperature (°C)</label>
+                            <input type="number" id="Temperature" value="28" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Irrigation %</label>
+                            <input type="number" id="Irrigation_%" value="60" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Fertilizer (kg/ha)</label>
+                            <input type="number" id="Fertilizer_kg_per_hectare" value="150" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Season</label>
+                            <select id="Season" multiple required>
+                                <option value="">Select Season(s)...</option>
+                                {% for s in options.Season %} <option value="{{s}}">{{s}}</option> {% endfor %}
+                            </select>
+                        </div>
+
+                        <button type="submit" class="predict-btn">👉 Predict Average Yield</button>
+                    </div>
+                </form>
+
+                <div id="result-card" class="card">
+                    <h3 style="font-size: 1rem; opacity: 0.8; text-transform: uppercase;">Estimated Crop Yield</h3>
+                    <div id="prediction-val" style="font-size: 4rem; font-weight: 800; margin: 0.5rem 0;">--</div>
+                    <p style="font-size: 1.2rem; font-weight: 500;">Tons per Hectare</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. EXPLANATION SECTION -->
+        <section id="explanation">
+            <div class="card viva-box">
+                <h2 style="margin-bottom: 1rem; color: var(--primary);">🧠 Project Technical Specs (Viva)</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div>
+                        <strong>Algorithim:</strong><br>Random Forest Regression
+                    </div>
+                    <div>
+                        <strong>Problem Type:</strong><br>Supervised Learning (Regression)
+                    </div>
+                    <div>
+                        <strong>Target Variable:</strong><br>Continuous (Crop Yield)
+                    </div>
+                    <div>
+                        <strong>Tech Stack:</strong><br>Python, Flask, Scikit-Learn
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        async function loadData() {
+            const res = await fetch('/analytics');
+            const data = await res.json();
+            
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.borderColor = '#334155';
+
+            const getChartDefaults = () => JSON.parse(JSON.stringify({
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 2000, easing: 'easeOutQuart' },
+                plugins: { legend: { display: false } }
+            }));
+
+            // 1. Rainfall Chart
+            new Chart(document.getElementById('rainfallChart'), {
+                type: 'scatter',
+                data: { datasets: [{ label: 'Rainfall', data: data.rainfall_yield, backgroundColor: 'rgba(39, 174, 96, 0.6)' }] },
+                options: getChartDefaults()
+            });
+
+            // 2. Temp Chart
+            new Chart(document.getElementById('tempChart'), {
+                type: 'scatter',
+                data: { datasets: [{ label: 'Temperature', data: data.temp_yield, backgroundColor: 'rgba(231, 76, 60, 0.6)' }] },
+                options: getChartDefaults()
+            });
+
+            // 3. Distribution
+            new Chart(document.getElementById('distChart'), {
+                type: 'bar',
+                data: { labels: data.yield_distribution.labels, datasets: [{ label: 'Yield Count', data: data.yield_distribution.values, backgroundColor: '#3498db' }] },
+                options: getChartDefaults()
+            });
+
+            // 4. Season (Pie Chart)
+            let seasonOpts = getChartDefaults();
+            seasonOpts.plugins.legend.display = true; 
+            seasonOpts.plugins.legend.position = 'bottom';
+            seasonOpts.plugins.legend.labels = { color: '#f8fafc', padding: 20 };
+            new Chart(document.getElementById('seasonChart'), {
+                type: 'pie',
+                data: { 
+                    labels: Object.keys(data.season_yield), 
+                    datasets: [{ 
+                        label: 'Avg Yield', 
+                        data: Object.values(data.season_yield), 
+                        backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444'],
+                        borderWidth: 2,
+                        borderColor: '#1e293b',
+                        hoverOffset: 15
+                    }] 
+                },
+                options: seasonOpts
+            });
+
+            // 5. Top Crops
+            new Chart(document.getElementById('topCropsChart'), {
+                type: 'bar',
+                data: { labels: Object.keys(data.top_crops), datasets: [{ label: 'Avg Yield', data: Object.values(data.top_crops), backgroundColor: '#27ae60' }] },
+                options: { ...getChartDefaults(), indexAxis: 'y' }
+            });
+
+            // 6. Top States (Donut Chart)
+            let stateOpts = getChartDefaults();
+            stateOpts.plugins.legend.display = true;
+            stateOpts.plugins.legend.position = 'right';
+            stateOpts.plugins.legend.labels = { color: '#94a3b8', boxWidth: 15, padding: 15 };
+            stateOpts.cutout = '65%';
+            const stateColors = [
+                '#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', 
+                '#14b8a6', '#0ea5e9', '#3b82f6', '#8b5cf6', '#d946ef'
+            ];
+            new Chart(document.getElementById('topStatesChart'), {
+                type: 'doughnut',
+                data: { 
+                    labels: Object.keys(data.top_states), 
+                    datasets: [{ 
+                        label: 'Total Production', 
+                        data: Object.values(data.top_states), 
+                        backgroundColor: stateColors,
+                        borderWidth: 2,
+                        borderColor: '#1e293b',
+                        hoverOffset: 15
+                    }] 
+                },
+                options: stateOpts
+            });
+
+            // 7. Trend
+            let trendOpts = getChartDefaults();
+            trendOpts.plugins.legend.display = true;
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: { labels: data.yearly_trend.labels, datasets: [{ label: 'Production over Time', data: data.yearly_trend.values, borderColor: '#27ae60', fill: true, backgroundColor: 'rgba(39, 174, 96, 0.1)', tension: 0.4 }] },
+                options: trendOpts
+            });
+
+            // 8. Importance
+            new Chart(document.getElementById('importanceChart'), {
+                type: 'bar',
+                data: { labels: Object.keys(data.feature_importance), datasets: [{ label: 'Importance Factor', data: Object.values(data.feature_importance), backgroundColor: '#8e44ad' }] },
+                options: { ...getChartDefaults(), indexAxis: 'y' }
+            });
+
+            // 9. Correlation Table
+            let table = `<table style='width:100%; border-collapse:collapse; text-align:center;'><thead><tr><th style='padding:10px'></th>`;
+            data.correlation.cols.forEach(c => table += `<th style='font-size:0.7rem; color:var(--text-light)'>${c.substring(0, 6)}</th>`);
+            table += `</tr></thead><tbody>`;
+            
+            // Find min and max to scale the colormap exactly like Seaborn does
+            let minC = 1.0, maxC = -1.0;
+            data.correlation.values.forEach(row => {
+                row.forEach(v => {
+                    if (v < minC) minC = v;
+                    if (v > maxC) maxC = v;
+                });
+            });
+            if (minC === maxC) { minC = -1; maxC = 1; }
+
+            data.correlation.values.forEach((row, i) => {
+                table += `<tr><td style='text-align:left; font-weight:bold; font-size:0.75rem; color:var(--text-light)'>${data.correlation.cols[i]}</td>`;
+                row.forEach(v => {
+                    // Normalize v to t (0 to 1) based on min/max of the matrix
+                    let t = (v - minC) / (maxC - minC);
+                    if (t < 0) t = 0;
+                    if (t > 1) t = 1;
+                    
+                    // Exact Seaborn "Rocket" Colormap Approximation
+                    const stops = [
+                        { p: 0.0, r: 3, g: 5, b: 26 },      // Dark Navy
+                        { p: 0.2, r: 54, g: 25, b: 62 },    // Dark Purple
+                        { p: 0.4, r: 112, g: 31, b: 87 },   // Magenta
+                        { p: 0.6, r: 174, g: 23, b: 89 },   // Crimson
+                        { p: 0.8, r: 225, g: 51, b: 66 },   // Red-Orange
+                        { p: 0.9, r: 245, g: 136, b: 96 },  // Peach
+                        { p: 1.0, r: 253, g: 236, b: 215 }  // Cream
+                    ];
+                    
+                    let r = stops[6].r, g = stops[6].g, b = stops[6].b;
+                    for (let j = 0; j < stops.length - 1; j++) {
+                        if (t >= stops[j].p && t <= stops[j+1].p) {
+                            let fraction = (t - stops[j].p) / (stops[j+1].p - stops[j].p);
+                            r = Math.round(stops[j].r + fraction * (stops[j+1].r - stops[j].r));
+                            g = Math.round(stops[j].g + fraction * (stops[j+1].g - stops[j].g));
+                            b = Math.round(stops[j].b + fraction * (stops[j+1].b - stops[j].b));
+                            break;
+                        }
+                    }
+                    
+                    // Dark text on the light colors (cream/peach), white text on the dark colors
+                    const textCol = t > 0.85 ? '#0f172a' : '#f8fafc';
+                    table += `<td style='background:rgb(${r}, ${g}, ${b}); color:${textCol}; padding:10px; border:1px solid rgba(200,200,200,0.1); font-size:0.75rem; font-weight:700; transition:all 0.2s;'>${v}</td>`;
+                });
+                table += '</tr>';
+            });
+            document.getElementById('heatmap-container').innerHTML = table + '</tbody></table>';
+        }
+
+        // Initialize Multi-Select Dropdowns dynamically
+        function initChoices() {
+            const selectElements = document.querySelectorAll('select[multiple]');
+            selectElements.forEach(el => {
+                new Choices(el, {
+                    removeItemButton: true,
+                    searchEnabled: true,
+                    placeholder: true,
+                    itemSelectText: ''
+                });
+            });
+        }
+        initChoices();
+
+        document.getElementById('predictForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {};
+            ['State', 'Crop_Name', 'Year', 'Area', 'Rainfall_mm', 'Temperature', 'Irrigation_%', 'Fertilizer_kg_per_hectare', 'Season'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (el.tagName === 'SELECT' && el.multiple) {
+                        const selected = Array.from(el.selectedOptions).map(opt => opt.value).filter(val => val !== "");
+                        payload[id] = selected.length > 0 ? selected : null;
+                    } else if (el.tagName === 'SELECT') {
+                        payload[id] = el.value;
+                    } else {
+                        payload[id] = parseFloat(el.value);
+                    }
+                }
+            });
+
+            const res = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('prediction-val').innerText = data.prediction;
+                const card = document.getElementById('result-card');
+                card.style.display = 'block';
+                card.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+
+        loadData();
+    </script>
+</body>
+
+</html>
