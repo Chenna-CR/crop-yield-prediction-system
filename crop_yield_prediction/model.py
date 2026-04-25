@@ -6,6 +6,9 @@ from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from scipy.stats import ttest_ind, chi2_contingency
 from statsmodels.stats.weightstats import ztest
+import matplotlib.pyplot as plt
+import seaborn as sns
+import os
 
 class CropYieldModel:
     def __init__(self, data_path="data/agriculture_crop_yield_prediction.xlsx"):
@@ -129,64 +132,85 @@ class CropYieldModel:
         return summary, options
         
     def get_visualization_data(self):
-        """Prepares data required for all frontend Chart.js visualizations."""
+        """Generates matplotlib and seaborn plots, saves them to static/, and returns web paths."""
         df = self.df
-        
-        # Sample for scatter plots to prevent browser freezing
         sample_df = df.sample(min(200, len(df)))
         
-        # 1. Rainfall vs Yield
-        rainfall_yield = [{"x": float(r), "y": float(y)} for r, y in zip(sample_df['Rainfall_mm'], sample_df['Yield'])]
+        plt.style.use('dark_background')
+        sns.set_theme(style="darkgrid", rc={
+            "axes.facecolor": "#1e293b", 
+            "figure.facecolor": "#1e293b", 
+            "grid.color": "#334155",
+            "text.color": "#f8fafc",
+            "axes.labelcolor": "#f8fafc",
+            "xtick.color": "#94a3b8",
+            "ytick.color": "#94a3b8"
+        })
         
-        # 2. Temperature vs Yield
-        temp_yield = [{"x": float(t), "y": float(y)} for t, y in zip(sample_df['Temperature'], sample_df['Yield'])]
+        # Ensure static images directory exists
+        os.makedirs(os.path.join('static', 'images'), exist_ok=True)
         
-        # 3. Yield Distribution
-        yield_counts, yield_bins = np.histogram(df['Yield'], bins=15)
-        yield_distribution = {
-            "labels": [f"{round(yield_bins[i],1)}" for i in range(len(yield_counts))],
-            "values": yield_counts.tolist()
-        }
+        def save_plot(fig, filename):
+            filepath = os.path.join("static", "images", f"{filename}.png")
+            fig.savefig(filepath, format="png", bbox_inches='tight', transparent=True, dpi=120)
+            plt.close(fig)
+            return "/static/images/" + filename + ".png"
+            
+        plots = {}
         
-        # 4. Season vs Yield
-        season_yield = df.groupby('Season')['Yield'].mean().to_dict()
-        
-        # 5. Top Crops
-        top_crops = df.groupby('Crop_Name')['Yield'].mean().sort_values(ascending=False).head(10).to_dict()
-        
-        # 6. Top States (By Production)
-        top_states = df.groupby('State')['Production'].sum().sort_values(ascending=False).head(10).to_dict()
-        
-        # 7. Yearly Production Trend
-        yearly_group = df.groupby('Year')['Production'].sum()
-        yearly_trend = {
-            "labels": [str(k) for k in yearly_group.keys()],
-            "values": list(yearly_group.values)
-        }
-        
-        # 8. Feature Importance
-        importance = self.model.feature_importances_
-        feature_importance = {f: round(float(i), 4) for f, i in zip(self.features, importance)}
-        
-        # 9. Correlation Matrix (Numeric Only)
+        # 1. Feature Correlation Matrix
+        fig1, ax1 = plt.subplots(figsize=(10, 6))
         num_df = df.select_dtypes(include=[np.number])
-        corr_matrix = num_df.corr().round(2)
-        correlation = {
-            "cols": corr_matrix.columns.tolist(),
-            "values": corr_matrix.values.tolist()
-        }
+        sns.heatmap(num_df.corr().round(2), annot=True, cmap="rocket", center=0, ax=ax1, cbar=False)
+        plots['heatmap'] = save_plot(fig1, 'heatmap')
         
-        return {
-            "rainfall_yield": rainfall_yield,
-            "temp_yield": temp_yield,
-            "yield_distribution": yield_distribution,
-            "season_yield": season_yield,
-            "top_crops": top_crops,
-            "top_states": top_states,
-            "yearly_trend": yearly_trend,
-            "feature_importance": feature_importance,
-            "correlation": correlation
-        }
+        # 2. Rainfall vs Yield
+        fig2, ax2 = plt.subplots(figsize=(6, 4))
+        sns.scatterplot(data=sample_df, x='Rainfall_mm', y='Yield', color='#10b981', ax=ax2)
+        plots['rainfall'] = save_plot(fig2, 'rainfall')
+        
+        # 3. Temperature vs Yield
+        fig3, ax3 = plt.subplots(figsize=(6, 4))
+        sns.scatterplot(data=sample_df, x='Temperature', y='Yield', color='#ef4444', ax=ax3)
+        plots['temp'] = save_plot(fig3, 'temp')
+        
+        # 4. Yield Distribution
+        fig4, ax4 = plt.subplots(figsize=(6, 4))
+        sns.histplot(df['Yield'], bins=15, color='#3b82f6', ax=ax4)
+        plots['dist'] = save_plot(fig4, 'dist')
+        
+        # 5. Season
+        fig5, ax5 = plt.subplots(figsize=(6, 4))
+        season_yield = df.groupby('Season')['Yield'].mean()
+        ax5.pie(season_yield, labels=season_yield.index, autopct='%1.1f%%', colors=['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444'], textprops={'color': '#f8fafc'})
+        plots['season'] = save_plot(fig5, 'season')
+        
+        # 6. Top Crops
+        fig6, ax6 = plt.subplots(figsize=(6, 4))
+        top_crops = df.groupby('Crop_Name')['Yield'].mean().sort_values(ascending=False).head(10)
+        sns.barplot(x=top_crops.values, y=top_crops.index, color='#10b981', ax=ax6)
+        plots['top_crops'] = save_plot(fig6, 'top_crops')
+        
+        # 7. Top States
+        fig7, ax7 = plt.subplots(figsize=(6, 4))
+        top_states = df.groupby('State')['Production'].sum().sort_values(ascending=False).head(10)
+        colors = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#14b8a6', '#0ea5e9', '#3b82f6', '#8b5cf6', '#d946ef']
+        ax7.pie(top_states, labels=top_states.index, wedgeprops=dict(width=0.4), colors=colors, textprops={'color': '#f8fafc'})
+        plots['top_states'] = save_plot(fig7, 'top_states')
+        
+        # 8. Yearly Trend
+        fig8, ax8 = plt.subplots(figsize=(10, 4))
+        yearly_group = df.groupby('Year')['Production'].sum().reset_index()
+        sns.lineplot(data=yearly_group, x='Year', y='Production', color='#10b981', marker='o', ax=ax8)
+        plots['trend'] = save_plot(fig8, 'trend')
+        
+        # 9. Feature Importance
+        fig9, ax9 = plt.subplots(figsize=(10, 4))
+        importance = self.model.feature_importances_
+        sns.barplot(x=importance, y=self.features, palette='rocket', ax=ax9)
+        plots['importance'] = save_plot(fig9, 'importance')
+        
+        return plots
         
     def predict(self, user_input):
         """Takes user inputs and returns predicted yield."""
